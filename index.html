@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>错题教练 · 初三AI诊断智能体</title>
+<style>
+  :root{--ink:#1c2430;--muted:#68707d;--line:#e5e8ee;--brand:#e8590c;--brand2:#f08c00;--bg:#fff8f1;--card:#fff;--ok:#2b8a3e;--warn:#e67700;--bad:#c92a2a}
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:linear-gradient(120deg,#e8590c,#f08c00);color:#fff;padding:28px 20px 22px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+  header h1{margin:0 0 6px;font-size:28px} header p{margin:0;opacity:.92;font-size:14px;line-height:1.6}
+  .badge{display:inline-block;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:2px 10px;font-size:12px;margin-right:6px}
+  main{padding:20px 0 40px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+  .card h2{margin:0 0 12px;font-size:17px} .card h2 .step{color:var(--brand);margin-right:6px}
+  label{font-size:13px;color:var(--muted);display:block;margin:12px 0 5px}
+  select,textarea,input{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:14px;font-family:inherit;background:#fff}
+  textarea{min-height:84px;resize:vertical;line-height:1.6}
+  .samples{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .samples button{border:1px solid #ffd8a8;background:#fff4e6;color:#a65308;border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+  .samples button:hover{background:#ffe8cc}
+  .primary{margin-top:16px;width:100%;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;color:#fff;background:linear-gradient(120deg,var(--brand),var(--brand2));cursor:pointer}
+  .ghost{margin-top:10px;width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;background:#fff;cursor:pointer}
+  .empty{color:var(--muted);font-size:14px;line-height:1.7}
+  .diag{border-left:4px solid var(--brand);background:#fff4e6;border-radius:0 10px 10px 0;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.75}
+  .diag b{color:#a65308}
+  .bar-row{display:grid;grid-template-columns:118px 1fr 42px;gap:10px;align-items:center;font-size:13px;margin:8px 0}
+  .bar{height:9px;background:#f1f3f5;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+  .path{margin:0;padding-left:20px;font-size:14px;line-height:1.9}
+  .q{border:1px solid var(--line);border-radius:11px;padding:13px 14px;margin-bottom:11px;font-size:14.5px;line-height:1.75}
+  .q .tag{font-size:11.5px;color:#fff;background:var(--brand2);border-radius:5px;padding:1px 7px;margin-right:7px;vertical-align:2px}
+  .q button{border:0;background:none;color:var(--brand);font-size:13px;cursor:pointer;padding:0;margin-top:6px}
+  .ans{display:none;background:#f4fbf5;border-radius:8px;padding:9px 11px;margin-top:8px;font-size:13.5px;line-height:1.7;color:#205c2e}
+  .plan{display:grid;grid-template-columns:repeat(7,1fr);gap:8px} @media(max-width:820px){.plan{grid-template-columns:repeat(2,1fr)}}
+  .day{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12.5px;line-height:1.6;background:#fffdfa}
+  .day b{display:block;color:var(--brand);margin-bottom:3px}
+  footer{color:var(--muted);font-size:12.5px;text-align:center;padding:0 16px 30px;line-height:1.8}
+  .full{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <span class="badge">无锡“火蜜桃”AIGC创新大赛</span><span class="badge">AI Coding 与智能体赛道</span>
+  <h1>错题教练 · 初三AI诊断智能体</h1>
+  <p>把一道错题变成一条补漏路径：自动定位知识点与错因 → 给出掌握度画像 → 生成同型变式练习 → 排好一周复习计划。面向初三学生与家教老师，数学（北师大版）· 物理（沪科版）· 化学（鲁教版）期末范围。</p>
+</div></header>
+
+<main class="wrap"><div class="grid">
+  <section class="card">
+    <h2><span class="step">①</span>录入错题</h2>
+    <label>学科</label>
+    <select id="subject">
+      <option value="math">数学（北师大版九上）</option>
+      <option value="physics">物理（沪科版九上）</option>
+      <option value="chem">化学（鲁教版九上）</option>
+    </select>
+    <label>题目（粘贴题干，或点下面的示例错题）</label>
+    <textarea id="question" placeholder="例：解方程 x²-5x+6=0，我算出 x=1 或 x=6，错在哪？"></textarea>
+    <div class="samples" id="samples"></div>
+    <label>我当时是怎么错的？</label>
+    <select id="selfReport">
+      <option value="concept">概念/公式记不清</option>
+      <option value="method">不知道用什么方法下手</option>
+      <option value="calc">方法对，算错了</option>
+      <option value="read">审题漏条件</option>
+      <option value="unknown">说不清，就是做错了</option>
+    </select>
+    <button class="primary" onclick="diagnose()">开始AI诊断</button>
+    <button class="ghost" onclick="addToBook()">加入错题本（本次演示）</button>
+    <p class="empty" id="bookInfo" style="margin-top:10px">错题本已有 0 道 · 诊断越多，画像越准</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">②</span>诊断结果与掌握度画像</h2>
+    <div id="result"><p class="empty">录入一道错题后，这里会给出：<br>· 命中的知识点与错因分类<br>· 该知识点及关联知识点的掌握度<br>· 推荐补漏顺序（先补什么、后补什么）</p></div>
+  </section>
+
+  <section class="card full">
+    <h2><span class="step">③</span>同型变式练习（自动生成 · 参数随机 · 附解析）</h2>
+    <div id="practice"><p class="empty">诊断后自动生成 3 道同型变式题：基础巩固 → 方法迁移 → 期末难度。点“看答案”自查。</p></div>
+  </section>
+
+  <section class="card full">
+    <h2><span class="step">④</span>一周补漏计划</h2>
+    <div id="plan"><p class="empty">诊断后按艾宾浩斯间隔生成 7 天计划：当天订正 → 次日变式 → 第4天混合 → 第7天验收。</p></div>
+  </section>
+</div></main>
+
+<footer>演示原型：诊断引擎为浏览器端规则+知识图谱推理（零服务器成本），正式版可接入大模型做题干理解与拍照识题。<br>错题教练 · 让每道错题只错一次</footer>
+
+<script>
+// ---------- 知识图谱：关键词 -> 知识点 / 错因提示 / 关联点 / 补漏顺序 ----------
+const KB = {
+  math:[
+    {keys:["方程","x²","x^2","二次","判别式","求根"], point:"一元二次方程的解法与判别式", rel:["因式分解","配方法","根与系数的关系"], path:["因式分解法解方程","公式法与判别式 Δ=b²-4ac","根与系数关系（韦达定理）","方程应用题建模"], gen:"quad"},
+    {keys:["反比例","y=k/x","双曲线","k/x"], point:"反比例函数的图象与性质", rel:["k的几何意义","一次函数综合"], path:["反比例函数定义与k的符号","图象增减性","k的几何意义（面积）","与一次函数综合题"], gen:"inverse"},
+    {keys:["相似","位似","对应边","比例线段"], point:"图形的相似与判定", rel:["平行线分线段成比例","相似三角形性质"], path:["平行线分线段成比例","相似判定（AA/SAS/SSS）","相似比与面积比","相似综合证明"], gen:"similar"},
+    {keys:["菱形","矩形","正方形","平行四边形","对角线"], point:"特殊平行四边形的性质与判定", rel:["平行四边形判定","勾股定理"], path:["平行四边形性质判定","菱形/矩形判定条件","正方形综合","折叠与动点问题"], gen:"quad2"},
+    {keys:["概率","摸球","树状图","列表"], point:"用树状图/列表法求概率", rel:["放回与不放回","频率估计概率"], path:["等可能事件","列表法","树状图法","放回/不放回辨析"], gen:"prob"},
+    {keys:["投影","视图","三视图","影子"], point:"投影与三视图", rel:["平行投影与中心投影","由三视图还原几何体"], path:["投影分类","三视图画法","由三视图求体积表面积"], gen:"view"}
+  ],
+  physics:[
+    {keys:["欧姆","电阻","电流","电压","滑动变阻器","串联","并联"], point:"欧姆定律与串并联电路", rel:["电表量程","动态电路分析"], path:["串并联电流电压规律","欧姆定律 I=U/R","动态电路（滑变）分析","电表示数变化题"], gen:"ohm"},
+    {keys:["电功率","电功","焦耳","发热","灯泡亮度"], point:"电功与电功率", rel:["焦耳定律","额定与实际功率"], path:["电功 W=UIt","电功率 P=UI=U²/R","焦耳定律","灯泡亮度比较"], gen:"power"},
+    {keys:["比热容","热量","内能","热机","效率"], point:"内能、比热容与热机效率", rel:["热量计算 Q=cmΔt","燃料热值"], path:["比热容概念","热量计算","热值与效率","热机四冲程"], gen:"heat"},
+    {keys:["熔化","凝固","汽化","液化","升华","温度计"], point:"物态变化与温度", rel:["晶体与非晶体","蒸发影响因素"], path:["六种物态变化辨析","晶体熔化图象","温度计读数"], gen:"state"}
+  ],
+  chem:[
+    {keys:["化学方程式","配平","质量守恒"], point:"化学方程式的书写与配平", rel:["质量守恒定律","根据方程式计算"], path:["质量守恒定律","方程式配平","根据方程式计算","差量法"], gen:"equation"},
+    {keys:["溶液","溶质","浓度","溶解度","饱和"], point:"溶液与溶质质量分数", rel:["溶解度曲线","溶液稀释"], path:["溶液组成","溶质质量分数计算","溶解度曲线读图","稀释计算"], gen:"solution"},
+    {keys:["氧气","二氧化碳","制取","收集"], point:"氧气/二氧化碳的实验室制取", rel:["气体发生装置选择","验满与检验"], path:["反应原理","发生装置选择","收集方法","检验与验满"], gen:"gas"},
+    {keys:["燃烧","灭火","燃料","爆炸"], point:"燃烧与灭火", rel:["燃烧条件","化石燃料"], path:["燃烧三条件","灭火原理","燃料与环境"], gen:"burn"}
+  ]
+};
+const SAMPLES = {
+  math:["解方程 x²-5x+6=0，我算出 x=1 或 x=6","反比例函数 y=k/x 图象在二、四象限，k 的符号判断错了","菱形对角线长6和8，求边长，我直接用6+8"],
+  physics:["滑动变阻器滑片右移，电流表示数怎么变，我判断反了","灯泡标着6V 3W，接在3V电源上实际功率算错了","比热容计算题，热量 Q=cmΔt 单位换算出错"],
+  chem:["配平化学方程式时把化学式下标改了","溶质质量分数计算，溶剂和溶液分不清","实验室制取二氧化碳，收集方法选错了"]
+};
+const CAUSE = {concept:"概念性错误：知识点本身没记牢，先回课本定义再做题",method:"方法性错误：知道知识点但不会选方法，需要同型题练套路",calc:"计算性错误：思路对但运算/单位出错，要练限时计算与验算",read:"审题性错误：漏看条件或关键词，做题先圈条件",unknown:"综合性错误：建议先看解析定位卡点，再做变式验证"};
+
+const $=id=>document.getElementById(id);
+let bookCount=0, lastDiag=null;
+function renderSamples(){
+  $("samples").innerHTML=SAMPLES[$("subject").value].map(s=>`<button onclick="useSample(this)">${s.slice(0,18)}…</button>`).join("");
+  [...$("samples").children].forEach((b,i)=>b.dataset.full=SAMPLES[$("subject").value][i]);
+}
+function useSample(b){$("question").value=b.dataset.full;}
+$("subject").addEventListener("change",renderSamples); renderSamples();
+
+function matchKB(){
+  const text=$("question").value.trim(); if(!text) return null;
+  const list=KB[$("subject").value];
+  let best=null,bestScore=0;
+  for(const item of list){let s=0; for(const k of item.keys) if(text.includes(k)) s+=k.length;
+    if(s>bestScore){bestScore=s;best=item;}}
+  return best||list[0];
+}
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+function mastery(seed){ // 演示用伪掌握度：命中点最低，关联点递增
+  return [rnd(32,48),rnd(52,66),rnd(63,78),rnd(74,88)];
+}
+function barColor(v){return v<50?"var(--bad)":v<70?"var(--warn)":"var(--ok)";}
+
+function diagnose(){
+  const item=matchKB();
+  if(!item){alert("先粘贴题目，或点一个示例错题");return;}
+  const cause=CAUSE[$("selfReport").value];
+  const m=mastery();
+  const points=[item.point,...item.rel];
+  lastDiag={item,cause};
+  $("result").innerHTML=`
+    <div class="diag">命中知识点：<b>${item.point}</b><br>错因诊断：${cause}<br>
+    结论：这道题不是“粗心”，是<b>${item.point.split("与")[0]}</b>这一环没打通，补漏顺序见下方。</div>
+    ${points.map((p,i)=>`<div class="bar-row"><span>${p}</span><div class="bar"><i style="width:${m[i]||m[3]}%;background:${barColor(m[i]||m[3])}"></i></div><span>${m[i]||m[3]}%</span></div>`).join("")}
+    <p style="font-size:13px;color:var(--muted);margin:12px 0 4px">推荐补漏顺序：</p>
+    <ol class="path">${item.path.map(p=>`<li>${p}</li>`).join("")}</ol>`;
+  genPractice(item); genPlan(item);
+}
+function addToBook(){ bookCount++; $("bookInfo").textContent=`错题本已有 ${bookCount} 道 · 诊断越多，画像越准`; }
+
+// ---------- 变式题生成器（参数随机，保证答案可验算） ----------
+function genPractice(item){
+  const g=GEN[item.gen]||GEN.quad;
+  const qs=[g(1),g(2),g(3)];
+  const tags=["基础巩固","方法迁移","期末难度"];
+  $("practice").innerHTML=qs.map((q,i)=>`
+    <div class="q"><span class="tag">${tags[i]}</span>${q.q}
+    <br><button onclick="this.nextElementSibling.style.display='block'">看答案与解析</button>
+    <div class="ans">${q.a}</div></div>`).join("")
+    +`<button class="ghost" onclick="genPractice(lastDiag.item)">换一组变式题</button>`;
+}
+const GEN={
+  quad(lv){const a=rnd(1,6),b=a+rnd(1,5),s=a+b,p=a*b;
+    if(lv<3)return{q:`解方程 x²-${s}x+${p}=0`,a:`因式分解 (x-${a})(x-${b})=0，所以 x₁=${a}，x₂=${b}。诀窍：找两个数和为${s}、积为${p}。`};
+    return{q:`关于 x 的方程 x²-${s}x+${p}=0 的两根为 x₁、x₂，求 x₁²+x₂² 的值`,a:`韦达定理 x₁+x₂=${s}，x₁x₂=${p}；x₁²+x₂²=(x₁+x₂)²-2x₁x₂=${s*s}-${2*p}=${s*s-2*p}。`};},
+  inverse(lv){const k=[6,8,12,-6,-8,-12][rnd(0,5)],x=rnd(2,4);
+    return{q:`反比例函数 y=${k}/x，点 (${x}, m) 在图象上，求 m，并判断图象所在象限`,a:`m=${k}/${x}=${k/x}；k=${k}${k>0?"＞0，图象在一、三象限":"＜0，图象在二、四象限"}。`};},
+  similar(){const r=rnd(2,3);return{q:`两个相似三角形相似比为 1:${r}，小三角形面积为 ${rnd(3,9)}，求大三角形面积`,a:`面积比=相似比的平方=1:${r*r}，大三角形面积=小面积×${r*r}。注意：周长比才是 1:${r}，别混。`};},
+  quad2(){const a=rnd(3,5)*2,b=rnd(4,6)*2;return{q:`菱形两条对角线长分别为 ${a} 和 ${b}，求菱形的边长和面积`,a:`对角线互相垂直平分，半长 ${a/2}、${b/2}，边长=√(${a/2}²+${b/2}²)=${Math.hypot(a/2,b/2)}；面积=对角线乘积的一半=${a*b/2}。`};},
+  prob(){return{q:`袋中有 2 个红球、1 个白球（除颜色外相同），不放回摸两次，求两次都是红球的概率`,a:`树状图共 3×2=6 种等可能结果，两次红球 2×1=2 种，概率=2/6=1/3。“不放回”是关键条件。`};},
+  view(){const a=rnd(2,5);return{q:`一个几何体的三视图都是边长为 ${a} 的正方形，求它的体积`,a:`三视图均为正方形 → 正方体，体积=${a}³=${a*a*a}。`};},
+  ohm(lv){const U=[6,9,12][rnd(0,2)],R=[5,10,15,20][rnd(0,3)];
+    if(lv<3)return{q:`电源电压 ${U}V，定值电阻 ${R}Ω，求通过电阻的电流`,a:`I=U/R=${U}/${R}=${(U/R).toFixed(2)}A。`};
+    return{q:`${U}V 电源串联 ${R}Ω 定值电阻与滑动变阻器，滑片使总电阻增大时，电流表示数如何变化？`,a:`总电阻增大 → I=U/R总 减小，电流表示数变小；定值电阻两端电压也随之减小。动态电路先看总电阻，再看电流，最后看局部电压。`};},
+  power(){const U=rnd(3,6),P=rnd(2,4)*3;return{q:`灯泡标有“${U*2}V ${P}W”，接在 ${U}V 电源上（灯丝电阻不变），实际功率是多少？`,a:`R=U额²/P额=${(U*2)**2}/${P}=${(U*2)**2/P}Ω；P实=U实²/R=${U*U}/${(U*2)**2/P}=${P/4}W。电压减半，功率变为四分之一。`};},
+  heat(){const m=rnd(1,3),dt=rnd(20,50);return{q:`${m}kg 水温度升高 ${dt}℃，吸收多少热量？[c水=4.2×10³J/(kg·℃)]`,a:`Q=cmΔt=4.2×10³×${m}×${dt}=${(4.2*m*dt).toFixed(1)}×10⁴J。注意 Δt 是温度变化量，不是末温。`};},
+  state(){return{q:`下列物态变化中吸热的是（ ）A.凝固 B.液化 C.熔化 D.凝华`,a:`C。口诀：熔汽升吸热，凝液凝放热（熔化、汽化、升华吸热）。`};},
+  equation(){return{q:`配平化学方程式：__Al + __O₂ → __Al₂O₃，并说明配平时为什么不能改下标`,a:`4Al+3O₂=2Al₂O₃。下标表示物质组成，改下标就变成另一种物质；配平只能改化学式前的系数。`};},
+  solution(){const a=rnd(10,30),b=rnd(70,90);return{q:`${a}g 食盐溶于 ${b}g 水中，所得溶液溶质质量分数是多少？`,a:`溶液质量=${a}+${b}=${a+b}g；质量分数=${a}/${a+b}×100%≈${(a/(a+b)*100).toFixed(1)}%。分母是溶液不是溶剂，这是最常见的坑。`};},
+  gas(){return{q:`实验室制取二氧化碳应选用的收集方法是（ ）A.排水法 B.向下排空气法 C.向上排空气法`,a:`C。CO₂ 能溶于水不能用排水法；密度比空气大，用向上排空气法。`};},
+  burn(){return{q:`炒菜时油锅着火，用锅盖盖灭的原理是什么？`,a:`隔绝氧气（空气），破坏燃烧条件之一。不能用水浇，油会飞溅扩大火势。`};},
+};
+function genPlan(item){
+  const days=[["第1天","订正原题+看解析，写出错因"],["第2天","做3道同型变式（基础）"],["第3天","补关联点："+(item.rel[0]||item.point)],["第4天","混合练习5题（含旧错题）"],["第5天","限时小测，圈条件审题"],["第6天","错题重做，口述解题思路"],["第7天","验收：期末难度1题，过了就出本"]];
+  $("plan").innerHTML=`<div class="plan">${days.map(d=>`<div class="day"><b>${d[0]}</b>${d[1]}</div>`).join("")}</div>`;
+}
+</script>
+</body>
+</html>
